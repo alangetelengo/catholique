@@ -9,6 +9,7 @@ use App\Models\RevenueCategory;
 use App\Models\RevenueType;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\DatabaseResetService;
 use App\Support\PaginationPerPage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -48,6 +49,10 @@ class ApplicationConfigurationController extends Controller
             $tabs['appearance'] = 'Paramètres paroisse';
         }
 
+        if ($user->hasRole('super_admin')) {
+            $tabs['maintenance'] = 'Maintenance';
+        }
+
         return $tabs;
     }
 
@@ -57,8 +62,9 @@ class ApplicationConfigurationController extends Controller
         $tabs = $this->visibleTabs($user);
         abort_if(empty($tabs), 403);
 
-        $tab = (string) $request->query('tab', array_key_first($tabs));
-        if (! array_key_exists($tab, $tabs)) {
+        $tab = (string) $request->query('tab', array_key_first($tabs) ?: '');
+        if ($tab === '' || ! array_key_exists($tab, $tabs)) {
+            abort_if($request->filled('tab'), 403);
             $tab = (string) array_key_first($tabs);
         }
 
@@ -86,6 +92,7 @@ class ApplicationConfigurationController extends Controller
             'revenue-types' => $this->panelRevenueTypes($request),
             'expense-types' => $this->panelExpenseTypes($request),
             'appearance' => $this->panelAppearance($request),
+            'maintenance' => $this->panelMaintenance($request),
             default => abort(404),
         };
     }
@@ -102,6 +109,7 @@ class ApplicationConfigurationController extends Controller
             'permissions' => $user->can('manage_permissions'),
             'revenue-categories', 'revenue-types', 'expense-types' => true,
             'appearance' => $user->can('view_configuration'),
+            'maintenance' => $user->hasRole('super_admin'),
             default => false,
         };
 
@@ -252,5 +260,17 @@ class ApplicationConfigurationController extends Controller
         $this->ensureTabAccess($request, 'appearance');
 
         return view('application-configuration.panels.appearance');
+    }
+
+    private function panelMaintenance(Request $request): View
+    {
+        $this->ensureTabAccess($request, 'maintenance');
+
+        $resetService = app(DatabaseResetService::class);
+        $preview = $resetService->preview();
+        $retained = $resetService->retainedCounts();
+        $paroisses = Paroisse::query()->orderBy('nom')->get(['id', 'nom']);
+
+        return view('application-configuration.panels.maintenance', compact('preview', 'retained', 'paroisses'));
     }
 }

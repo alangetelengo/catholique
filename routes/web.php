@@ -5,6 +5,7 @@ use App\Http\Controllers\ApplicationConfigurationController;
 use App\Http\Controllers\CaisseController;
 use App\Http\Controllers\ConfigurationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DatabaseResetController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ExpenseReportController;
@@ -111,6 +112,8 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('application-configuration', [ApplicationConfigurationController::class, 'index'])
         ->name('application-configuration.index');
+    Route::post('application-configuration/reset-data', [DatabaseResetController::class, 'store'])
+        ->name('application-configuration.reset-data');
 
     Route::post('configurations/update-bulk', [ConfigurationController::class, 'updateBulk'])->name('configurations.update-bulk');
     Route::get('configurations/workspace', [ConfigurationController::class, 'workspace'])->name('configurations.workspace');

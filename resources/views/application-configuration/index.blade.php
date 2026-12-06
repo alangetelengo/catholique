@@ -168,6 +168,35 @@
         var tab = u.searchParams.get('tab');
         if (tab) setActiveTabButton(tab);
     });
+
+    root.addEventListener('submit', function (e) {
+        var form = e.target.closest('[data-reset-form]');
+        if (!form || !panelEl.contains(form)) return;
+        e.preventDefault();
+        if (typeof window.flashAlert !== 'function') return;
+        var phraseInput = form.querySelector('#reset_confirmation');
+        var phrase = phraseInput ? phraseInput.value.trim() : '';
+        if (phrase !== 'VIDER') {
+            window.flashAlert('Tapez exactement VIDER dans le champ de confirmation.', null, {
+                title: 'Confirmation incomplète',
+                noCancel: true,
+                danger: false,
+                confirmText: 'OK',
+            });
+            return;
+        }
+        var scopeSelect = form.querySelector('#reset_paroisse_id');
+        var scopeLabel = 'toutes les paroisses';
+        if (scopeSelect && scopeSelect.value) {
+            var selected = scopeSelect.options[scopeSelect.selectedIndex];
+            scopeLabel = selected ? selected.text : 'la paroisse choisie';
+        }
+        window.flashAlert(
+            'Les écritures métier de ' + scopeLabel + ' seront définitivement supprimées. Les utilisateurs, caisses et référentiels resteront en place.',
+            form,
+            { title: 'Vider les écritures', danger: true, confirmText: 'Oui, vider', icon: '⚠️' }
+        );
+    });
 })();
 </script>
 @endpush
